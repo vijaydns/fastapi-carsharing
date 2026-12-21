@@ -23,6 +23,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # org-observability is a private repository, so the runner cannot clone the
+      # pinned git dependency anonymously. Rewrite github.com URLs to use the
+      # workflow token; the pinned commit is resolved from uv.lock.
+      - name: Authorize git dependencies
+        run: |
+          git config --global \
+            url."https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/".insteadOf \
+            "https://github.com/"
+
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
