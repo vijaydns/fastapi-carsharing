@@ -4,10 +4,26 @@ A car-sharing HTTP service built with FastAPI, restructured to the
 organization's engineering standards (Python 3.12, `uv`, layered layout,
 structured observability, offline tests).
 
-The service originated as the demo code for the course
-"FastAPI Foundations" on [Pluralsight](https://www.pluralsight.com) by
-[codesensei](https://github.com/codesensei-courses/fastapi_foundations). The
-course's original module tags are preserved:
+## Origin and attribution
+
+This repository is derived from the demo application of the **"FastAPI
+Foundations"** course on [Pluralsight](https://www.pluralsight.com),
+originally authored by [codesensei](https://codesensei.dev):
+
+> **Upstream:** <https://github.com/codesensei-courses/fastapi_foundations>
+>
+> Copyright © the original authors. The upstream project is used here as the
+> starting point for a legacy-service migration exercise.
+
+The upstream repository is **read-only** for this fork — it is not a GitHub
+fork, and no upstream branches are modified. All restructuring in this
+repository is additive work that diverges substantially from the course code:
+the original flat layout (`carsharing.py`, `db.py`, `schemas.py`, root
+`routers/`) has been replaced by the layered `app/` package described below.
+The commit history of the migration is preserved so the transformation can be
+reviewed step by step.
+
+The upstream course's original module tags were:
 
 - [After module 3: First Steps](https://github.com/codesensei-courses/fastapi_foundations/releases/tag/first-steps)
 - [After module 4: Serving Data With FastAPI](https://github.com/codesensei-courses/fastapi_foundations/releases/tag/serving-data)
