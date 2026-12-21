@@ -23,13 +23,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # org-observability is a private repository, so the runner cannot clone the
-      # pinned git dependency anonymously. Rewrite github.com URLs to use the
-      # workflow token; the pinned commit is resolved from uv.lock.
-      - name: Authorize git dependencies
+      # org-observability is private and the auto-issued GITHUB_TOKEN is scoped to
+      # this repository only, so it cannot read a sibling private repo. Rewrite
+      # github.com URLs to carry a PAT with read access instead. The dependency
+      # commit is already pinned in uv.lock, so this only grants the fetch.
+      - name: Authorize private git dependencies
+        env:
+          ORG_OBSERVABILITY_TOKEN: ${{ secrets.ORG_OBSERVABILITY_TOKEN }}
         run: |
+          if [ -z "${ORG_OBSERVABILITY_TOKEN}" ]; then
+            echo "::error::Missing secret ORG_OBSERVABILITY_TOKEN."
+            echo "Create a PAT with 'contents: read' on vijaydns/org-observability"
+            echo "and add it as an Actions secret named ORG_OBSERVABILITY_TOKEN."
+            exit 1
+          fi
           git config --global \
-            url."https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/".insteadOf \
+            url."https://x-access-token:${ORG_OBSERVABILITY_TOKEN}@github.com/".insteadOf \
             "https://github.com/"
 
       - name: Install uv

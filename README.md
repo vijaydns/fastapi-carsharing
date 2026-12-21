@@ -74,6 +74,15 @@ uv run pytest              # tests
 The test suite runs fully offline — SQLite in memory plus `fakeredis`, so no
 Redis server or database is required.
 
+### CI secret
+
+CI installs `org-observability` from a private git repository, pinned by commit
+in [`uv.lock`](uv.lock). The automatic `GITHUB_TOKEN` cannot read a sibling
+private repo, so the workflow requires an Actions secret named
+**`ORG_OBSERVABILITY_TOKEN`**: a fine-grained PAT with `contents: read` on
+`vijaydns/org-observability`. Without it the pipeline fails fast with an
+explicit error message.
+
 ## Configuration
 
 All configuration is environment-driven and validated at startup by
