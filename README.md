@@ -46,6 +46,12 @@ uv sync --all-groups
 
 ## Run
 
+The three environments follow the org-standard run matrix defined in
+`zoocode-engineering-framework/README.md`. The commands are repeated here so
+this README stands alone.
+
+### local
+
 ```bash
 uv run uvicorn app.main:app --reload
 ```
@@ -60,6 +66,45 @@ Database tables are created automatically on startup when
 uv run python -m app.cli.create_user <username> <password>
 uv run python -m app.cli.seed
 ```
+
+### docker-local
+
+```bash
+cp .env.example .env                              # then set JWT_SECRET
+GITHUB_TOKEN=$(gh auth token) docker compose up --build
+```
+
+`GITHUB_TOKEN` is required only for the **build**, because `org-observability`
+is a private git dependency — the same reason CI needs
+`ORG_OBSERVABILITY_TOKEN`. It is mounted as a build secret, so it is recorded in
+no image layer and is absent from the running container. After the first build,
+plain `docker compose up` needs only `JWT_SECRET` from `.env`.
+
+App on <http://127.0.0.1:8000>, `debugpy` listening on `5678`. Compose refuses
+to start if `JWT_SECRET` is unset rather than falling back to a shared default.
+To attach a debugger, start the stack and then run **Docker: attach (debugpy
+:5678)** from [`launch.json`](.vscode/launch.json).
+
+Add the observability stack with `docker compose --profile logging up`
+(OpenSearch on `9200`, Dashboards on `5601`).
+
+### docker-deploy
+
+```bash
+docker build -t carsharing-api --secret id=github_token,env=GITHUB_TOKEN .
+docker run --rm -p 8000:8000 -e JWT_SECRET=<secret> carsharing-api
+```
+
+The image defaults to `ENVIRONMENT=production`, so it **refuses to start**
+without a real `JWT_SECRET` — `validate_for_deployment()` raises rather than
+booting with the local sentinel. Schema creation is also local-only, so a
+deployed instance needs a migrated database. Both are deliberate.
+
+The default build target is `runtime`: no `uv`, no build tooling, no dev
+dependencies, non-root, and the app bound to `0.0.0.0`. The compose file builds
+the separate `dev` target instead, which adds `debugpy` and the dev dependency
+group. `--reload` is absent from both — a reloading server runs the app in a
+child process, so breakpoints attach to the parent and never bind.
 
 ## Quality gates
 

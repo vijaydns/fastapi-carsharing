@@ -1,0 +1,56 @@
+{
+  // ── Interpreter: pin to the project's uv-managed .venv ───────────────────────
+  // Selects .venv immediately on open, so no manual "Select Interpreter" step.
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.venvPath": "${workspaceFolder}",
+
+  // ── Terminal: auto-activate the venv in every new integrated terminal ────────
+  "python.terminal.activateEnvironment": true,
+  "python.terminal.activateEnvInCurrentTerminal": true,
+
+  // ── Testing: pytest, so the Test Explorer mirrors the CI gate ────────────────
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestArgs": ["tests"],
+  "python.testing.cwd": "${workspaceFolder}",
+
+  // ── Ruff: one formatter and linter, same as CI ───────────────────────────────
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.fixAll.ruff": "explicit",
+      "source.organizeImports.ruff": "explicit"
+    }
+  },
+  "ruff.importStrategy": "fromEnvironment",
+  "ruff.lineLength": 100,
+
+  // ── Editor hygiene ──────────────────────────────────────────────────────────
+  "editor.rulers": [100],
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache": true,
+    "**/*.db": true
+  },
+  "search.exclude": {
+    "**/.venv": true,
+    "**/uv.lock": true,
+    ".zoocode": true,
+    "plans": true
+  },
+
+  // ── Docker: point at the compose file once item 01 lands ────────────────────
+  "docker.composeFile": ["${workspaceFolder}/docker-compose.yml"],
+
+  // ── Jinja templates: keep HTML readable, no Python intellisense noise ───────
+  "files.associations": {
+    "*.html": "html"
+  },
+  "emmet.includeLanguages": {
+    "jinja-html": "html"
+  }
+}

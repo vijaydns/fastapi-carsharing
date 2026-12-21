@@ -1,0 +1,155 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Primary dev loop. Reload-on-save, but breakpoints will NOT bind reliably
+      // because the reloader spawns a child process.
+      "name": "FastAPI: dev (reload)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--reload", "--host", "127.0.0.1", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "ENVIRONMENT": "local", "LOG_BACKEND": "local" },
+      "jinja": true,
+      "justMyCode": true,
+      "console": "integratedTerminal"
+    },
+    {
+      // Use this when you actually want breakpoints. No reloader, no child process.
+      "name": "FastAPI: debug (no reload)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--host", "127.0.0.1", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "ENVIRONMENT": "local", "LOG_BACKEND": "local" },
+      "jinja": true,
+      "justMyCode": true,
+      "console": "integratedTerminal"
+    },
+    {
+      // Same server, but with SQL echo on. Verbose on purpose — tracing N+1s and
+      // confirming the cache actually prevents a query.
+      "name": "FastAPI: dev (SQL echo)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--reload", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "env": { "ENVIRONMENT": "local", "DATABASE_ECHO": "true", "LOG_LEVEL": "DEBUG" },
+      "console": "integratedTerminal"
+    },
+    {
+      // Exercises the deployment guard in config.validate_for_deployment().
+      // Expect the process to refuse to boot with the sentinel JWT secret.
+      "name": "FastAPI: production-mode guard check",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "env": { "ENVIRONMENT": "production" },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "pytest: all tests",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-v"],
+      "cwd": "${workspaceFolder}",
+      "env": { "ENVIRONMENT": "test" },
+      "justMyCode": false,
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "pytest: current file",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-v", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "env": { "ENVIRONMENT": "test" },
+      "justMyCode": false,
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "pytest: current test (method)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-v", "${file}::${selectedText}"],
+      "cwd": "${workspaceFolder}",
+      "env": { "ENVIRONMENT": "test" },
+      "justMyCode": false,
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "CLI: seed cars.json",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.cli.seed",
+      "cwd": "${workspaceFolder}",
+      "env": { "ENVIRONMENT": "local" },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "CLI: create user (prompts)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.cli.create_user",
+      "args": ["demo", "demo-password"],
+      "cwd": "${workspaceFolder}",
+      "env": { "ENVIRONMENT": "local" },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Python: current file",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      // Attach to the `dev` stage of docker-compose.yml.
+      //   1. docker compose up --build
+      //   2. wait for "Waiting for debugger to attach" in the container log
+      //   3. start this configuration
+      // The container runs debugpy --listen in front of uvicorn, and without
+      // --reload, so breakpoints bind. ./app is bind-mounted to /app/app, which
+      // is what makes pathMappings resolve to the files open in the editor.
+      "name": "Docker: attach (debugpy :5678)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": { "host": "127.0.0.1", "port": 5678 },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/app",
+          "remoteRoot": "/app/app"
+        }
+      ],
+      "justMyCode": true
+    }
+  ],
+
+  "compounds": [
+    {
+      // Bonus: tests and server side by side. Useful for hitting a running
+      // instance with the Test Explorer's own requests.
+      "name": "Compound: server + tests",
+      "configurations": ["FastAPI: dev (reload)", "pytest: all tests"],
+      "stopAll": true
+    },
+    {
+      // Compose stack plus the attach. Start the stack first; this compound
+      // fails to connect until debugpy announces it is listening.
+      "name": "Compound: docker stack + attach",
+      "configurations": ["Docker: attach (debugpy :5678)"],
+      "stopAll": false
+    }
+  ]
+}

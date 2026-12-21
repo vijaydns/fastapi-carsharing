@@ -1,0 +1,117 @@
+# Local container stack (Rule 05).
+#
+#   cp .env.example .env                  # then set JWT_SECRET
+#   GITHUB_TOKEN=$(gh auth token) docker compose up --build
+#
+#   docker compose --profile logging up   adds OpenSearch + Dashboards
+#
+# GITHUB_TOKEN is needed only for the image build, because org-observability is
+# a private git dependency. It is mounted as a build secret, so it is not stored
+# in any layer and the token is not in the running container. Once the image
+# exists, plain `docker compose up` needs only JWT_SECRET from .env.
+#
+# The app service builds the `dev` stage: it carries debugpy and the dev
+# dependency group, and must never be deployed. The deployed image is the
+# `runtime` stage, built by CI with `docker build -t carsharing-api .`.
+
+name: carsharing
+
+secrets:
+  # org-observability is a private git dependency, so the build needs a read
+  # token. Passed as a build secret, not an env var, so it never lands in a
+  # layer. Usage:
+  #   GITHUB_TOKEN=$(gh auth token) docker compose up --build
+  github_token:
+    environment: GITHUB_TOKEN
+
+services:
+  app:
+    build:
+      context: .
+      target: dev
+      secrets:
+        - github_token
+    ports:
+      - "8000:8000"
+      # debugpy. Editor attaches to 127.0.0.1:5678.
+      - "5678:5678"
+    environment:
+      ENVIRONMENT: local
+      LOG_BACKEND: ${LOG_BACKEND:-local}
+      DATABASE_URL: sqlite:////app/data/carsharing.db
+      REDIS_URL: redis://redis:6379/0
+      # No default value on purpose. compose refuses to start without it rather
+      # than silently booting with a known-insecure secret.
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+      CACHE_TTL_SECONDS: "30"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      # Bind-mount the source so an edit plus a container restart picks up the
+      # change, and so breakpoints resolve against the same files the editor has.
+      - ./app:/app/app
+      - ./cars.json:/app/cars.json:ro
+      # Named volume, not a bind mount: SQLite on a macOS bind mount is slow and
+      # its file locking is unreliable.
+      - app-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # TCP probe on the listening socket. Deliberately not an HTTP GET to
+      # /health: this service has no /health route yet, and inventing one here
+      # would put application behavior in a container-scaffold change. The ALB
+      # target group will need a real endpoint — tracked separately.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    # debugpy's listener needs a writable /tmp and the ptrace-ish syscall path
+    # that the default profile already permits; no extra caps required.
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # Optional observability stack. Only starts under `--profile logging`.
+  # ---------------------------------------------------------------------------
+  opensearch:
+    image: opensearchproject/opensearch:2
+    profiles: ["logging"]
+    environment:
+      discovery.type: single-node
+      # Local-only: the security plugin defaults would demand TLS and reject the
+      # Dashboards connection. Never reuse this configuration outside a laptop.
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2
+    profiles: ["logging"]
+    environment:
+      OPENSEARCH_HOSTS: '["http://opensearch:9200"]'
+      DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
+    ports:
+      - "5601:5601"
+    depends_on:
+      - opensearch
+
+volumes:
+  app-data:
+  opensearch-data:

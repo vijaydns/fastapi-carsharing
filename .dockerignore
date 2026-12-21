@@ -1,0 +1,33 @@
+# Version control / editor
+.git
+.gitignore
+.idea
+.vscode
+
+# Local environment and caches
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Local data and secrets — secrets must come from the environment at runtime
+*.db
+*.sqlite
+*.sqlite3
+data
+.env
+.env.*
+
+# Specs, plans, and scratch
+.zoocode
+.zoocodeignore
+plans
+cors_demo
+
+# Container artifacts themselves
+Dockerfile
+.dockerignore
+docker-compose.yml
