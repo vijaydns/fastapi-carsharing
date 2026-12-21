@@ -1,0 +1,56 @@
+[project]
+name = "fastapi-foundations"
+version = "0.1.0"
+description = "Car sharing service — FastAPI on the organization's engineering standards."
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi>=0.115,<0.116",
+    "uvicorn[standard]>=0.30",
+    "pydantic-settings>=2.4",
+    "sqlmodel>=0.0.22",
+    "redis>=5.0",
+    "pyjwt>=2.9",
+    "pwdlib[argon2]>=0.2",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
+    # Rule 04 mandates the shared package. Upstream has no released artifact on
+    # PyPI and tag v0.1.0 points at an empty tree (see blueprint §9), so the
+    # implementation on feat/initial-observability is pinned by exact commit.
+    "org-observability @ git+https://github.com/vijaydns/org-observability.git@34294355d5ef34670224d4f00c9a9536022a2012",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "httpx>=0.27",
+    "fakeredis>=2.23",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["."]
+extend-exclude = ["cors_demo"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "SIM", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+"app/cli/*" = ["T201"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    "ignore::sqlalchemy.exc.SAWarning",
+]

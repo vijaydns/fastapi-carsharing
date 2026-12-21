@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint & test (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # org-observability is private and the auto-issued GITHUB_TOKEN is scoped to
+      # this repository only, so it cannot read a sibling private repo. Rewrite
+      # github.com URLs to carry a PAT with read access instead. The dependency
+      # commit is already pinned in uv.lock, so this only grants the fetch.
+      - name: Authorize private git dependencies
+        env:
+          ORG_OBSERVABILITY_TOKEN: ${{ secrets.ORG_OBSERVABILITY_TOKEN }}
+        run: |
+          if [ -z "${ORG_OBSERVABILITY_TOKEN}" ]; then
+            echo "::error::Missing secret ORG_OBSERVABILITY_TOKEN."
+            echo "Create a PAT with 'contents: read' on vijaydns/org-observability"
+            echo "and add it as an Actions secret named ORG_OBSERVABILITY_TOKEN."
+            exit 1
+          fi
+          git config --global \
+            url."https://x-access-token:${ORG_OBSERVABILITY_TOKEN}@github.com/".insteadOf \
+            "https://github.com/"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.x"
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Test
+        # Tests run fully offline: SQLite in-memory + fakeredis. No services needed.
+        run: uv run pytest
